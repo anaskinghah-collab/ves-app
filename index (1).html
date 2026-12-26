@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e0aa1c"><link rel="apple-touch-icon" href="icon-192.png"><title>Virtual E Sports Standings</title>
+<meta name="claude:search" content="A PUBG Mobile tournament points table maker. Edit tournament and team names, upload logos, enter each match's position and kills, and see overall standings and top 5 fraggers. Golden esports poster style.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&display=swap');
+:root{color-scheme:light;--bg:#fbf7ea;--card:#fff;--ink:#231b05;--mute:#75683f;--gold:#e0aa1c;--line:#e8dcb4;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171204;--card:#231c08;--ink:#fff4d0;--mute:#bcab75;--line:#44370f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#171204;--card:#231c08;--ink:#fff4d0;--mute:#bcab75;--line:#44370f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px 'Barlow Condensed',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:12px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px;min-width:0}
+button{cursor:pointer}
+.on,.gold{background:var(--gold);color:#231b05;border-color:var(--gold);font-weight:800}
+.title{width:100%;text-align:center;font-size:30px;font-weight:800;border:0;border-bottom:4px solid var(--gold);border-radius:0;background:none}
+nav,.bar{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+nav button,.bar select{flex:1}
+h2{margin:14px 0 8px;font-size:22px}
+.row{display:grid;gap:5px;align-items:center;background:var(--card);border-left:4px solid var(--gold);padding:6px;margin-bottom:5px}
+.stand{grid-template-columns:22px 40px 1fr 34px 34px 34px 42px}
+.match{grid-template-columns:40px 1fr 60px 60px 28px}
+.frag{grid-template-columns:22px 1fr 1fr 52px 44px}
+.head{background:var(--gold);color:#231b05;font-weight:800}
+.row span{text-align:center}
+.logo{width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);overflow:hidden;display:grid;place-items:center;cursor:pointer;font-size:20px}
+.logo img{width:100%;height:100%;object-fit:cover}
+.row input{width:100%}
+.x{padding:2px}
+[hidden]{display:none!important}
+.folder{display:block;width:100%;text-align:left;border-left:6px solid var(--gold);padding:14px;margin-bottom:8px;font-size:21px}
+.folder small{display:block;color:var(--mute)}
+p{color:var(--mute)}
+</style></head><body><main>
+<input class="title" id="tname" aria-label="Tournament name">
+<div class="bar" id="tbar"><button id="back">‹ Folders</button><button id="delT">Delete tournament</button></div>
+<nav id="nav"></nav>
+<div id="view"></div>
+</main>
+<script>
+const KEY='ves-standings',PTS=[10,6,5,4,3,2,1,1];
+const blank=n=>({name:n,teams:Array.from({length:16},(_,i)=>({name:'Team '+(i+1),logo:''})),matches:[{}],frags:Array.from({length:5},()=>({p:'',t:'',k:''}))});
+let D={ts:[blank('Virtual E Sports Cup')],i:0},tab=0,m=0,sure=0,home=1;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.ts)D=s}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+const T=()=>D.ts[D.i];
+const logo=(t,i)=>`<label class="logo" title="Logo">${t.logo?`<img src="${t.logo}" alt="">`:'+'}<input type="file" accept="image/*" hidden data-logo="${i}"></label>`;
+function draw(){
+const t=T();['tname','tbar','nav'].forEach(id=>$(id).hidden=!!home);
+if(home){$('view').innerHTML=`<h2>Mere tournaments</h2>`+D.ts.map((x,i)=>`<button class="folder" data-open="${i}">📁 ${esc(x.name)}<small>${x.teams.length} teams, ${x.matches.length} matches</small></button>`).join('')+`<button id="newT" class="gold folder">+ Naya tournament</button><button id="backup" class="folder">💾 Backup phone mein save karen</button><label class="folder" style="cursor:pointer;background:var(--card)">📂 Backup wapas layen<input type="file" accept=".json,application/json" hidden id="restore"></label>`;return}
+$('tname').value=t.name;
+$('delT').textContent=sure?'Confirm delete':'Delete tournament';
+$('nav').innerHTML=['Overall','Match points','Top 5 fraggers','Poster'].map((n,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${n}</button>`).join('');
+let h='';
+if(tab==0){
+const R=t.teams.map((tm,i)=>{let w=0,p=0,k=0;t.matches.forEach(x=>{const e=x[i]||{};if(e.r==1)w++;p+=PTS[e.r-1]||0;k+=+e.k||0});return{tm,i,w,p,k,s:p+k}}).sort((a,b)=>b.s-a.s||b.w-a.w||b.p-a.p||b.k-a.k);
+h=`<div class="row stand head"><span>#</span><span></span><div>Team</div><span>WWCD</span><span>Place</span><span>Kills</span><span>Total</span></div>`+R.map((r,n)=>`<div class="row stand"><span>${n+1}</span>${logo(r.tm,r.i)}<input data-team="${r.i}" value="${esc(r.tm.name)}" aria-label="Team name"><span>${r.w}</span><span>${r.p}</span><span>${r.k}</span><span><b>${r.s}</b></span></div>`).join('')+`<button id="addTeam">+ Add team</button><p>Logo lagane ke liye gol button dabayen. Naam par tap karke badlen.</p>`;
+}else if(tab==1){
+h=`<div class="bar"><select id="msel" aria-label="Match">${t.matches.map((_,i)=>`<option value="${i}" ${i==m?'selected':''}>${esc(t.matches[i].n||'Match '+(i+1))}</option>`).join('')}</select><button id="addM" class="gold">+ Match</button></div><div class="bar"><input id="mname" style="width:100%" value="${esc(t.matches[m].n)}" placeholder="Match ka naam likhen (e.g. Erangel)" aria-label="Match name"></div><div class="row match head"><span></span><div>Team</div><span>Position</span><span>Kills</span><span></span></div>`+t.teams.map((tm,i)=>{const e=t.matches[m][i]||{};return`<div class="row match">${logo(tm,i)}<input data-team="${i}" value="${esc(tm.name)}" aria-label="Team name"><input type="number" inputmode="numeric" min="1" data-r="${i}" value="${esc(e.r)}" aria-label="Position"><input type="number" inputmode="numeric" min="0" data-k="${i}" value="${esc(e.k)}" aria-label="Kills"><button class="x" data-rm="${i}" aria-label="Remove team">✕</button></div>`}).join('')+`<button id="addTeam" class="gold">+ Add team</button><p>Position: 1st=10, 2nd=6, 3rd=5, 4th=4, 5th=3, 6th=2, 7th aur 8th=1. Har kill=1.</p>`;
+}else if(tab==3){
+h=`<div class="bar"><input style="width:100%" data-meta="org" value="${esc(t.org)}" placeholder="Upar ka naam (e.g. VIRTUAL SCRIMS)"></div><div class="bar"><input style="width:100%" data-meta="date" value="${esc(t.date)}" placeholder="Time aur date (e.g. 3.20 PM 26 DEC)"></div><div class="bar"><button class="gold" data-poster="s">Standings poster</button><button class="gold" data-poster="f">Top 5 poster</button></div><div id="out"></div>`;
+}else{
+const F=[...t.frags].map((f,i)=>({f,i})).sort((a,b)=>(+b.f.k||0)-(+a.f.k||0));
+h=`<div class="row frag head"><span>#</span><div>Player</div><div>Team</div><span>Kills</span><span>Photo</span></div>`+F.map(({f,i},n)=>`<div class="row frag"><span>${n+1}</span><input data-f="${i}" data-key="p" value="${esc(f.p)}" placeholder="Player" aria-label="Player"><input data-f="${i}" data-key="t" value="${esc(f.t)}" placeholder="Team" aria-label="Team"><input type="number" inputmode="numeric" data-f="${i}" data-key="k" value="${esc(f.k)}" aria-label="Kills"><label class="logo" title="Player photo">${f.img?`<img src="${f.img}" alt="">`:'📷'}<input type="file" accept="image/*" hidden data-photo="${i}"></label></div>`).join('')+`<p>📷 dabakar har player ki tasveer (character ka screenshot) lagayen. Phir Poster tab mein Top 5 poster banayen.</p>`;
+}
+$('view').innerHTML=h;
+}
+
+async function poster(kind){
+const t=T(),W=1080;await document.fonts.ready;
+const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+const L=await Promise.all(t.teams.map(x=>img(x.logo)));
+const R=t.teams.map((tm,i)=>{let w=0,mp=0,p=0,k=0;t.matches.forEach(x=>{const e=x[i]||{};if(e.r||e.k)mp++;if(e.r==1)w++;p+=PTS[e.r-1]||0;k+=+e.k||0});return{n:tm.name,l:L[i],w,mp,p,k,s:p+k}}).sort((a,b)=>b.s-a.s||b.w-a.w||b.p-a.p||b.k-a.k);
+const rest=R.slice(3),half=Math.ceil(rest.length/2),c=document.createElement('canvas');
+c.width=W;c.height=kind=='s'?Math.max(1080,700+half*58):1350;
+const g=c.getContext('2d'),bg=g.createLinearGradient(0,0,0,c.height);
+bg.addColorStop(0,'#4a3606');bg.addColorStop(.5,'#1b1403');bg.addColorStop(1,'#080601');g.fillStyle=bg;g.fillRect(0,0,W,c.height);
+const box=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+const text=(s,x,y,size,col='#fff4d0',max=1000,al='center')=>{g.font=`800 ${size}px 'Barlow Condensed',sans-serif`;g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';g.fillText(String(s??''),x,y,max)};
+const pic=(l,n,x,y,s)=>{box(x,y,s,s,'#fff4d0');if(l)g.drawImage(l,x+3,y+3,s-6,s-6);else text((n||'?')[0].toUpperCase(),x+s/2,y+s/2,s*.6,'#231b05')};
+const G='#e0aa1c',D='#231b05';
+text(t.org||'VIRTUAL E SPORTS',540,55,40,G);
+text(t.name,540,135,84);
+text(t.date||'',540,220,66,G);
+box(340,265,400,54,G);text(kind=='s'?'OVERALL STANDINGS':'TOP 5 FRAGGERS',540,293,34,D);
+if(kind=='s'){
+R.slice(0,3).forEach((r,n)=>{const x=30+n*345;box(x,350,330,230,'#2f2408');box(x,350,330,6,G);pic(r.l,r.n,x+14,370,90);
+text('#'+(n+1),x+215,415,70,G);box(x,474,330,48,G);text(r.n,x+165,499,34,D,310);
+['CD','MP','PP','FP','TP'].forEach((h,j)=>{text(h,x+38+j*64,540,22,G);text([r.w,r.mp,r.p,r.k,r.s][j],x+38+j*64,564,30)})});
+[0,1].forEach(col=>{const x=30+col*520;box(x,600,500,34,G);[['#',26],['TEAM',150],['CD',272],['MP',318],['PP',364],['FP',410],['TOTAL',464]].forEach(([s,o])=>text(s,x+o,618,22,D));
+rest.slice(col*half,(col+1)*half).forEach((r,n)=>{const y=642+n*58;box(x,y,500,50,'#2f2408');box(x+434,y,66,50,G);text(col*half+n+4,x+26,y+26,28,G);pic(r.l,r.n,x+52,y+4,42);text(r.n,x+104,y+26,28,'#fff4d0',145,'left');[r.w,r.mp,r.p,r.k].forEach((v,j)=>text(v,x+272+j*46,y+26,26));text(r.s,x+467,y+26,30,D)})})
+}else{
+const F=t.frags.slice().sort((a,b)=>(+b.k||0)-(+a.k||0)).slice(0,5),P=await Promise.all(F.map(f=>img(f.img)));
+const fit=(p,x,y,w,h)=>{const g2=g.createLinearGradient(0,y,0,y+h);g2.addColorStop(0,'#fff4d0');g2.addColorStop(1,'#c9a44a');box(x,y,w,h,g2);if(!p){text('PHOTO',x+w/2,y+h/2,36,'#75683f',w);return}const s=Math.min(w/p.width,h/p.height);g.drawImage(p,x+(w-p.width*s)/2,y+h-p.height*s,p.width*s,p.height*s)};
+F.forEach((f,n)=>{const l=L[t.teams.findIndex(x=>x.name.trim().toLowerCase()==String(f.t).trim().toLowerCase())],k=+f.k||0;
+if(!n){fit(P[0],40,360,450,690);box(55,375,110,70,G);text('#1',110,412,48,D);box(40,1060,450,100,G);text(f.p,265,1112,58,D,420);pic(l,f.t,40,1175,120);box(172,1175,318,120,'#fff4d0');text('FINISHES '+k,331,1237,52,D,300)}
+else{const x=515+((n-1)%2)*270,y=360+Math.floor((n-1)/2)*475;pic(l,f.t,x,y,70);box(x,y+78,70,292,'#fff4d0');g.save();g.translate(x+35,y+224);g.rotate(-Math.PI/2);text(k+' FINISHES',0,0,36,D,270);g.restore();fit(P[n],x+78,y,182,370);box(x,y+380,260,80,'#2f2408');box(x,y+380,260,6,G);text('#'+(n+1)+'  '+(f.p||''),x+130,y+424,36,'#fff4d0',240)}})
+}
+const out=$('out');if(!out)return;
+const a=document.createElement('a');a.textContent='⬇ Poster phone mein save karen';a.download=kind=='s'?'standings.png':'top5.png';a.className='folder gold';a.style.cssText='display:block;padding:14px;margin:8px 0;border-radius:6px;text-align:center';
+c.toBlob(bl=>a.href=URL.createObjectURL(bl));c.style.width='100%';out.replaceChildren(a,c);
+}
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;const t=T();
+if(b.dataset.poster){poster(b.dataset.poster);return}
+if(b.id=='backup'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='ves-backup.json';a.click();return}
+const wasSure=sure;sure=0;
+if(b.dataset.tab)tab=+b.dataset.tab;
+else if(b.dataset.open){D.i=+b.dataset.open;home=0;tab=0;m=0}
+else if(b.id=='back')home=1;
+else if(b.id=='newT'){D.ts.push(blank('New Tournament'));D.i=D.ts.length-1;m=0;tab=0;home=0}
+else if(b.id=='delT'){if(!wasSure)sure=1;else{D.ts.splice(D.i,1);if(!D.ts.length)D.ts=[blank('New Tournament')];D.i=0;m=0;home=1}}
+else if(b.id=='addTeam')t.teams.push({name:'Team '+(t.teams.length+1),logo:''});
+else if(b.id=='addM'){t.matches.push({});m=t.matches.length-1}
+else if(b.dataset.rm){const r=+b.dataset.rm;if(b.textContent!='Sure?'){b.textContent='Sure?';return}t.teams.splice(r,1);t.matches=t.matches.map(x=>{const o={};for(const k in x)if(+k!=r)o[k>r?k-1:k]=x[k];return o})}
+save();draw();
+});
+document.addEventListener('input',e=>{
+const el=e.target,d=el.dataset,t=T();
+if(el.id=='tname')t.name=el.value;
+else if(el.id=='mname')t.matches[m].n=el.value;
+else if(d.meta)t[d.meta]=el.value;
+else if(d.team)t.teams[d.team].name=el.value;
+else if(d.f)t.frags[d.f][d.key]=el.value;
+else if(d.r||d.k){const i=d.r||d.k,x=t.matches[m][i]||(t.matches[m][i]={});x[d.r?'r':'k']=el.value}
+else return;
+save();
+});
+document.addEventListener('change',e=>{
+const el=e.target;
+if(el.id=='restore'){const f=el.files[0];if(f)f.text().then(x=>{const s=JSON.parse(x);if(!Array.isArray(s.ts)||!s.ts.length)throw 0;if(confirm('Mojooda data ki jagah backup aa jaye?')){D=s;D.i=0;save();draw()}}).catch(()=>alert('Yeh sahi backup file nahi hai'))}
+else if(el.id=='msel'){m=+el.value;draw()}
+else if(el.id=='tname'||el.id=='mname')draw();
+else if(el.dataset.f&&el.dataset.key=='k')draw();
+else if(el.dataset.photo&&el.files[0]){
+const img=new Image(),url=URL.createObjectURL(el.files[0]),f=T().frags[el.dataset.photo];
+img.onload=()=>{const s=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);f.img=c.toDataURL('image/webp',.8);URL.revokeObjectURL(url);try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert('Storage bhar gayi hai, photo save nahi hui. Purana tournament delete karen.')}draw()};
+img.src=url;
+}
+else if(el.dataset.logo&&el.files[0]){
+const img=new Image(),url=URL.createObjectURL(el.files[0]),team=T().teams[el.dataset.logo];
+img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,96,96);team.logo=c.toDataURL();URL.revokeObjectURL(url);save();draw()};
+img.src=url;
+}
+});
+draw();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
