@@ -29,6 +29,10 @@ h2{margin:14px 0 8px;font-size:22px}
 .row input{width:100%}
 .x{padding:2px}
 [hidden]{display:none!important}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.pick button{padding:13px 6px;font-size:19px;overflow-wrap:anywhere}
+.quick{grid-template-columns:26px 1fr 46px 30px 46px 34px}
+.quick button{padding:9px 0;font-size:20px}
 .folder{display:block;width:100%;text-align:left;border-left:6px solid var(--gold);padding:14px;margin-bottom:8px;font-size:21px}
 .folder small{display:block;color:var(--mute)}
 p{color:var(--mute)}
@@ -45,6 +49,7 @@ let D={ts:[blank('Virtual E Sports Cup')],i:0},tab=0,m=0,sure=0,home=1;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.ts)D=s}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}|]/gu,'');
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 const T=()=>D.ts[D.i];
 const logo=(t,i)=>`<label class="logo" title="Logo">${t.logo?`<img src="${t.logo}" alt="">`:'+'}<input type="file" accept="image/*" hidden data-logo="${i}"></label>`;
@@ -53,13 +58,23 @@ const t=T();['tname','tbar','nav'].forEach(id=>$(id).hidden=!!home);
 if(home){$('view').innerHTML=`<h2>Mere tournaments</h2>`+D.ts.map((x,i)=>`<button class="folder" data-open="${i}">📁 ${esc(x.name)}<small>${x.teams.length} teams, ${x.matches.length} matches</small></button>`).join('')+`<button id="newT" class="gold folder">+ Naya tournament</button><button id="backup" class="folder">💾 Backup phone mein save karen</button><label class="folder" style="cursor:pointer;background:var(--card)">📂 Backup wapas layen<input type="file" accept=".json,application/json" hidden id="restore"></label>`;return}
 $('tname').value=t.name;
 $('delT').textContent=sure?'Confirm delete':'Delete tournament';
-$('nav').innerHTML=['Overall','Match points','Top 5 fraggers','Poster'].map((n,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${n}</button>`).join('');
+$('nav').innerHTML=['Overall','Result dalen','Top 5 fraggers','Poster','Tareeqa'].map((n,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}">${n}</button>`).join('');
 let h='';
 if(tab==0){
 const R=t.teams.map((tm,i)=>{let w=0,p=0,k=0;t.matches.forEach(x=>{const e=x[i]||{};if(e.r==1)w++;p+=PTS[e.r-1]||0;k+=+e.k||0});return{tm,i,w,p,k,s:p+k}}).sort((a,b)=>b.s-a.s||b.w-a.w||b.p-a.p||b.k-a.k);
-h=`<div class="row stand head"><span>#</span><span></span><div>Team</div><span>WWCD</span><span>Place</span><span>Kills</span><span>Total</span></div>`+R.map((r,n)=>`<div class="row stand"><span>${n+1}</span>${logo(r.tm,r.i)}<input data-team="${r.i}" value="${esc(r.tm.name)}" aria-label="Team name"><span>${r.w}</span><span>${r.p}</span><span>${r.k}</span><span><b>${r.s}</b></span></div>`).join('')+`<button id="addTeam">+ Add team</button><p>Logo lagane ke liye gol button dabayen. Naam par tap karke badlen.</p>`;
+h=`<div class="row stand head"><span>#</span><span></span><div>Team</div><span>WWCD</span><span>Place</span><span>Kills</span><span>Total</span></div>`+R.map((r,n)=>`<div class="row stand"><span>${n+1}</span>${logo(r.tm,r.i)}<input data-team="${r.i}" value="${esc(r.tm.name)}" aria-label="Team name"><span>${r.w}</span><span>${r.p}</span><span>${r.k}</span><span><b>${r.s}</b></span></div>`).join('')+`<button id="addTeam">+ Add team</button><details><summary>Team hatayen</summary><div class="pick">${t.teams.map((x,i)=>`<button data-rm="${i}">✕ ${esc(x.name)}</button>`).join('')}</div></details><p>Logo lagane ke liye gol button dabayen. Naam par tap karke badlen.</p>`;
 }else if(tab==1){
-h=`<div class="bar"><select id="msel" aria-label="Match">${t.matches.map((_,i)=>`<option value="${i}" ${i==m?'selected':''}>${esc(t.matches[i].n||'Match '+(i+1))}</option>`).join('')}</select><button id="addM" class="gold">+ Match</button></div><div class="bar"><input id="mname" style="width:100%" value="${esc(t.matches[m].n)}" placeholder="Match ka naam likhen (e.g. Erangel)" aria-label="Match name"></div><div class="row match head"><span></span><div>Team</div><span>Position</span><span>Kills</span><span></span></div>`+t.teams.map((tm,i)=>{const e=t.matches[m][i]||{};return`<div class="row match">${logo(tm,i)}<input data-team="${i}" value="${esc(tm.name)}" aria-label="Team name"><input type="number" inputmode="numeric" min="1" data-r="${i}" value="${esc(e.r)}" aria-label="Position"><input type="number" inputmode="numeric" min="0" data-k="${i}" value="${esc(e.k)}" aria-label="Kills"><button class="x" data-rm="${i}" aria-label="Remove team">✕</button></div>`}).join('')+`<button id="addTeam" class="gold">+ Add team</button><p>Position: 1st=10, 2nd=6, 3rd=5, 4th=4, 5th=3, 6th=2, 7th aur 8th=1. Har kill=1.</p>`;
+const E=t.matches[m],has=i=>E[i]&&E[i].r;
+const done=t.teams.map((_,i)=>i).filter(has).sort((a,b)=>E[a].r-E[b].r),left=t.teams.map((_,i)=>i).filter(i=>!has(i));
+let next=1;while(done.some(i=>+E[i].r==next))next++;
+h=`<div class="bar"><select id="msel" aria-label="Match">${t.matches.map((_,i)=>`<option value="${i}" ${i==m?'selected':''}>${esc(t.matches[i].n||'Match '+(i+1))}</option>`).join('')}</select><button id="addM" class="gold">+ Naya match</button></div><div class="bar"><input id="mname" style="width:100%" value="${esc(E.n)}" placeholder="Match ka naam (e.g. Erangel)" aria-label="Match name"></div>`
++`<details><summary>👥 Players ke naam (ek baar likhen)</summary>${t.teams.map((x,i)=>`<p>${esc(x.name)}</p><input style="width:100%" data-pl="${i}" value="${esc((x.players||[]).join(', '))}" placeholder="ALVI, Chicoo, ...">`).join('')}</details><div class="bar"><input id="find" style="width:100%" placeholder="🔍 Result wala koi player naam likhen"></div>`
++(left.length?`<h2>${next} number par kaun aaya? Dabayen</h2><div class="pick">`+left.map(i=>`<button data-place="${i}" data-n="${next}" data-s="${esc(norm(t.teams[i].name+'|'+(t.teams[i].players||[]).join('|')))}">${esc(t.teams[i].name)}</button>`).join('')+`</div>`:'<h2>✅ Match poora ho gaya</h2>')
++(done.length?`<h2>Kills lagayen</h2>`+done.map(i=>`<div class="row quick"><span><b>${+E[i].r}</b></span><div>${esc(t.teams[i].name)}</div><button data-kill="${i}" data-d="-1" aria-label="Kill kam">−</button><span><b>${+E[i].k||0}</b></span><button class="gold" data-kill="${i}" data-d="1" aria-label="Kill zyada">+</button><button data-unplace="${i}" aria-label="Hatayen">✕</button></div>`).join(''):'')+`<p>Ghalat team dab jaye to ✕ dabayen. Sab khud save hota hai.</p>`;
+}else if(tab==4){
+h=`<h2>Result kaise dalen</h2><ol><li>Har team ko slot number dein. Naam <b>Overall</b> mein ek baar likhen.</li><li><b>Result dalen</b> kholen. Jo team 1st aayi use dabayen, phir 2nd, 3rd, aakhir tak.</li><li>Kills + aur − se lagayen.</li><li>Agle match ke liye <b>+ Naya match</b> dabayen.</li><li><b>Overall</b> mein sab matches khud jama ho jate hain.</li></ol>
+<h2>Points</h2><p>1st=10, 2nd=6, 3rd=5, 4th=4, 5th=3, 6th=2, 7th aur 8th=1, 9th se neeche 0. Har kill=1.</p>
+<h2>Misaal (sirf position points)</h2><p>Team 3: Match 1 mein 1st (10), Match 2 mein 16th (0). Total 10.<br>Team 9: Match 1 mein 16th (0), Match 2 mein 1st (10). Total 10.<br>Team 5: dono mein 2nd (6+6). Total 12, is liye upar.</p><p>Points team ke saath chalte hain, rank har match mein badal sakta hai. Total barabar ho to zyada chicken dinner wali team upar.</p>`;
 }else if(tab==3){
 h=`<div class="bar"><input style="width:100%" data-meta="org" value="${esc(t.org)}" placeholder="Upar ka naam (e.g. VIRTUAL SCRIMS)"></div><div class="bar"><input style="width:100%" data-meta="date" value="${esc(t.date)}" placeholder="Time aur date (e.g. 3.20 PM 26 DEC)"></div><div class="bar"><button class="gold" data-poster="s">Standings poster</button><button class="gold" data-poster="f">Top 5 poster</button></div><div id="out"></div>`;
 }else{
@@ -103,8 +118,12 @@ const out=$('out');if(!out)return;
 const a=document.createElement('a');a.textContent='⬇ Poster phone mein save karen';a.download=kind=='s'?'standings.png':'top5.png';a.className='folder gold';a.style.cssText='display:block;padding:14px;margin:8px 0;border-radius:6px;text-align:center';
 c.toBlob(bl=>a.href=URL.createObjectURL(bl));c.style.width='100%';out.replaceChildren(a,c);
 }
+
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b)return;const t=T();
+if(b.dataset.place){const i=b.dataset.place,x=t.matches[m][i]||(t.matches[m][i]={});x.r=b.dataset.n}
+if(b.dataset.unplace)delete t.matches[m][b.dataset.unplace];
+if(b.dataset.kill){const x=t.matches[m][b.dataset.kill];x.k=Math.max(0,(+x.k||0)+ +b.dataset.d)}
 if(b.dataset.poster){poster(b.dataset.poster);return}
 if(b.id=='backup'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='ves-backup.json';a.click();return}
 const wasSure=sure;sure=0;
@@ -120,6 +139,8 @@ save();draw();
 });
 document.addEventListener('input',e=>{
 const el=e.target,d=el.dataset,t=T();
+if(el.id=='find'){const q=norm(el.value);document.querySelectorAll('[data-place]').forEach(b=>b.hidden=!b.dataset.s.includes(q));return}
+if(d.pl){t.teams[d.pl].players=el.value.split(',').map(s=>s.trim()).filter(Boolean);document.querySelectorAll(`[data-place="${d.pl}"]`).forEach(b=>b.dataset.s=norm(t.teams[d.pl].name+'|'+t.teams[d.pl].players.join('|')));save();return}
 if(el.id=='tname')t.name=el.value;
 else if(el.id=='mname')t.matches[m].n=el.value;
 else if(d.meta)t[d.meta]=el.value;
